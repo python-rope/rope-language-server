@@ -2,16 +2,17 @@
 # Copyright 2021-2025 Python Language Server Contributors.
 # Copyright 2026- Rope Language Server Contributors.
 
-"""Rope bugs that the refactoring code actions work around.
+"""Regression tests for known Rope refactoring bugs.
 
-Each test asserts the behaviour Rope should have and is a strict xfail. When
-Rope fixes the bug, the test fails: remove the workaround in
-``rols/plugins/rope_refactor/actions.py`` and the test.
+Strict xfails mark bugs that remain in the installed Rope version. Keep tests
+for upstream fixes active so those fixes do not regress.
 """
 
 import os
+from importlib.metadata import version
 
 import pytest
+from packaging.version import Version
 from rope.base.exceptions import RefactoringError
 from rope.refactor import extract, inline
 from rope.refactor.importutils import ImportOrganizer
@@ -53,7 +54,11 @@ def test_rope_924_extract_method_into_existing_name(workspace):
         extract.ExtractMethod(project, resource, start, start + 5).get_changes("helper")
 
 
-@pytest.mark.xfail(strict=True, reason="python-rope/rope#926")
+@pytest.mark.xfail(
+    Version(version("rope")) < Version("1.16.0"),
+    strict=True,
+    reason="python-rope/rope#926 fixed in Rope 1.16.0",
+)
 def test_rope_926_extract_empty_region(workspace):
     source = "def f(a):\n    b = a + 1\n    return b\n"
     project, resource = _module(workspace, source)
