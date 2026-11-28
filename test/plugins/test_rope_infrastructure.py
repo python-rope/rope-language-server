@@ -265,4 +265,4 @@ def test_plugin_manager_passes_protocol_errors_through(workspace):
     common = {"config": config, "workspace": workspace, "document": None}
     with pytest.raises(JsonRpcException):
         hook(code_action={"fail": "protocol"}, **common)
-    assert hook(code_action={"fail": "other"}, **common) == []
+    assert hook(code_action={"fail": "other"}, **common) is None

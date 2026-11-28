@@ -474,9 +474,10 @@ class RopeLanguageServer(MethodDispatcher):
 
     def completion_item_resolve(self, completion_item):
         doc_uri = completion_item.get("data", {}).get("doc_uri", None)
-        return self._hook(
+        resolved = self._hook(
             "rols_completion_item_resolve", doc_uri, completion_item=completion_item
         )
+        return resolved or completion_item
 
     def definitions(self, doc_uri, position):
         return flatten(self._hook("rols_definitions", doc_uri, position=position))

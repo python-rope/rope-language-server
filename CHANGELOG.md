@@ -17,6 +17,10 @@
   runs in the workspace of the document named in its arguments.
 
 ### Fixes
+* A plugin hook that fails no longer answers a single-result request
+  (rename, hover, formatting, signature help, ...) with an empty list, which
+  is not a valid LSP result and made clients such as vis-lspc fail; it
+  answers with `null` instead.
 * Discard cancelled refactoring command and resolve results before sending an
   edit, while letting Rope finish without concurrent document mutations.
 * Convert refactoring code-action ranges, diagnostic positions and edit end

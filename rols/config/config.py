@@ -46,7 +46,11 @@ class PluginManager(pluggy.PluginManager):
             raise
         except Exception as e:
             log.warning(f"Failed to load hook {hook_name}: {e}", exc_info=True)
-            return []
+            # A firstresult hook answers with a single object (a hover, a
+            # WorkspaceEdit, ...), for which an empty list is not a valid
+            # LSP result; ``None`` is sent as ``null``, which every such
+            # request accepts as "no result".
+            return None if firstresult else []
 
 
 class Config:
