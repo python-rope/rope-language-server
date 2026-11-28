@@ -25,9 +25,9 @@ def get_project(config, workspace, document):
     """
     rope_config = config.settings(document_path=document.path).get("rope", {})
     try:
-        return workspace._rope_project_builder(rope_config)
+        return workspace._rope_project_builder(rope_config, document.path)
     except Exception as e:  # pragma: no cover - defensive
-        log.debug("Failed to build Rope project: %s", e)
+        log.warning("Failed to build Rope project: %s", e)
         return None
 
 

@@ -71,6 +71,7 @@ class Workspace:
         # Whilst incubating, keep rope private
         self.__rope = None
         self.__rope_config = None
+        self.__rope_root = None
         self.__rope_autoimport = None
         self.__rope_open_connections = []
 
@@ -93,23 +94,57 @@ class Workspace:
             self.__rope_open_connections.append(self.__rope_autoimport.connection)
         return self.__rope_autoimport
 
-    def _rope_project_builder(self, rope_config):
+    def _rope_project_root(self, document_path=None):
+        """Return the folder to root the Rope project at.
+
+        The second item of the returned pair tells whether the workspace
+        has no usable root of its own. A client may legitimately send no
+        ``rootUri`` (no folder is open, e.g. an editor started on a single
+        file outside any project); the root path is then empty and
+        ``Project("")`` would fail. The folder of the document is used
+        instead, if there is one.
+        """
+        if self._root_path and os.path.isdir(self._root_path):
+            return self._root_path, False
+        if document_path:
+            folder = os.path.dirname(os.path.abspath(document_path))
+            if os.path.isdir(folder):
+                return folder, True
+        return None, True
+
+    def _rope_project_builder(self, rope_config, document_path=None):
         from rope.base.project import Project
 
         from rols.plugins._rope_overlay import WorkspaceFileCommands
+
+        root, rootless = self._rope_project_root(document_path)
+        if root is None:
+            raise ValueError(
+                "Cannot build a Rope project: the workspace has no root "
+                "folder and no document folder is known"
+            )
 
         # ``__rope_config`` is never assigned, so every call builds a fresh
         # project and Rope's module cache cannot outlive a request. If the
         # project is ever reused, buffer edits must also invalidate that
         # cache: Rope only notices changes to a file's modification time and
         # size (python-rope/rope#925).
-        if self.__rope is None or self.__rope_config != rope_config:
+        if (
+            self.__rope is None
+            or self.__rope_config != rope_config
+            or self.__rope_root != root
+        ):
             # Rope reads modules through the overlay, so it sees the open
             # documents rather than the files on disk.
-            kwargs = {"fscommands": WorkspaceFileCommands(self, self._root_path)}
-            if "ropeFolder" in rope_config:
+            kwargs = {"fscommands": WorkspaceFileCommands(self, root)}
+            if rootless:
+                # The folder of a stray document is not a project the user
+                # asked for, so do not litter it with a ``.ropeproject``.
+                kwargs["ropefolder"] = None
+            elif "ropeFolder" in rope_config:
                 kwargs["ropefolder"] = rope_config.get("ropeFolder")
-            self.__rope = Project(self._root_path, **kwargs)
+            self.__rope = Project(root, **kwargs)
+            self.__rope_root = root
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -489,7 +524,9 @@ class Document:
     def _rope_resource(self, rope_config):
         from rols.plugins._rope_utils import path_to_resource
 
-        return path_to_resource(self._rope_project_builder(rope_config), self.path)
+        return path_to_resource(
+            self._rope_project_builder(rope_config, self.path), self.path
+        )
 
     @property
     @lock

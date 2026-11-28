@@ -432,3 +432,24 @@ def test_progress_with_exception(workspace, consumer) -> None:
         {"kind": "begin", "title": "some_title"},
         {"kind": "end"},
     ]
+
+
+def test_rope_project_without_root(tmp_path, endpoint) -> None:
+    """A workspace without a root folder roots Rope at the document."""
+    from rols.workspace import Workspace
+
+    ws = Workspace("", endpoint)
+    try:
+        path = tmp_path / "module.py"
+        path.write_text("x = 1\n", encoding="utf-8")
+
+        project = ws._rope_project_builder({}, str(path))
+        assert project.address == str(tmp_path)
+        assert project.ropefolder is None
+        assert not (tmp_path / ".ropeproject").exists()
+
+        # With no document to go by there is nothing to root Rope at.
+        with pytest.raises(ValueError):
+            ws._rope_project_builder({})
+    finally:
+        ws.close()

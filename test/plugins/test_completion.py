@@ -256,3 +256,37 @@ def test_rope_completion_big_character(config, workspace) -> None:
     doc = _make_document(workspace, DOC)
     # Should not raise
     rols_rope_completions(config, workspace, doc, {"line": 1, "character": 1000})
+
+
+@pytest.mark.parametrize("init_kwargs", [{"rootUri": None}, {"rootPath": None}])
+def test_rope_completion_without_workspace_root(tmp_path, init_kwargs) -> None:
+    """Complete in a file opened without any workspace folder.
+
+    A client sends no ``rootUri`` when the user edits a single file outside
+    any project (e.g. ``vis /tmp/test.py``). The workspace root is then
+    empty and building the Rope project used to fail, so every completion
+    came back empty.
+    """
+    from io import StringIO
+
+    from test.fixtures import FakeEndpoint, FakeRopeLanguageServer
+
+    ls = FakeRopeLanguageServer(StringIO, StringIO, endpoint_cls=FakeEndpoint)
+    ls.m_initialize(processId=1, initializationOptions={}, **init_kwargs)
+    assert ls.workspace.root_path == ""
+
+    source = "import os\n\nos.pa\n"
+    path = tmp_path / "test.py"
+    path.write_text(source, encoding="utf-8")
+    doc_uri = uris.from_fs_path(str(path))
+    ls.m_text_document__did_open(
+        textDocument={"uri": doc_uri, "text": source, "version": 0}
+    )
+
+    result = ls.m_text_document__completion(
+        textDocument={"uri": doc_uri}, position={"line": 2, "character": 5}
+    )
+    labels = {item["label"] for item in result["items"]}
+    assert {"path", "pardir", "pathsep"} <= labels
+    # The folder of a stray file must not get Rope's project data.
+    assert not (tmp_path / ".ropeproject").exists()

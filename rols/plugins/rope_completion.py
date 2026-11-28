@@ -72,9 +72,9 @@ def rols_completions(config, workspace, document, position):
     include_params = snippet_support and should_include_params
 
     try:
-        rope_project = workspace._rope_project_builder(rope_config)
+        rope_project = workspace._rope_project_builder(rope_config, document.path)
     except Exception as e:
-        log.debug("Failed to build Rope project: %s", e)
+        log.warning("Failed to build Rope project: %s", e)
         return []
 
     try:
