@@ -226,9 +226,21 @@ def test_rename_uses_unsaved_buffer(workspace, config):
     uri, _ = put(workspace, "m.py", unsaved, on_disk=on_disk)
     document = workspace.get_document(uri)
     result = rols_rename(config, workspace, document, {"line": 0, "character": 0}, "z")
-    (change,) = result["documentChanges"]
-    assert change["edits"][0]["newText"] == "z = 1\nbar = z + 1\nprint(z)\n"
-    assert change["edits"][0]["range"]["end"] == {"line": 3, "character": 0}
+    # The edit is computed against the buffer, so applying it keeps the
+    # unsaved second line.
+    assert result == {
+        "changes": {
+            uri: [
+                {
+                    "range": {
+                        "start": {"line": 0, "character": 0},
+                        "end": {"line": 3, "character": 0},
+                    },
+                    "newText": "z = 1\nbar = z + 1\nprint(z)\n",
+                }
+            ]
+        }
+    }
 
 
 # Core server plumbing

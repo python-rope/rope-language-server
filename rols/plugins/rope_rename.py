@@ -2,14 +2,45 @@
 # Copyright 2021-2025 Python Language Server Contributors.
 # Copyright 2026- Rope Language Server Contributors.
 
-import logging
+"""Rename a symbol with Rope.
 
+Rope reads the open documents through the workspace overlay (see
+:mod:`rols.plugins._rope_overlay`), so the rename works on what the user
+sees in the editor, including unsaved changes and documents that have
+never been written to disk. The result is a minimal ``WorkspaceEdit``
+computed against the same text.
+"""
+
+import logging
+import os.path
+
+from pylsp_jsonrpc.exceptions import JsonRpcException
+from rope.base.exceptions import RopeError
 from rope.refactor.rename import Rename
 
-from rols import _utils, hookimpl, uris
-from rols.plugins import _rope_utils
+from rols import hookimpl, lsp
+from rols.plugins import _rope_edits, _rope_utils
 
 log = logging.getLogger(__name__)
+
+
+def _failed(message):
+    return JsonRpcException(f"Rope: {message}", code=lsp.ErrorCodes.RequestFailed)
+
+
+def _resource(project, path):
+    """Return the Rope file for ``path``, which need not exist on disk.
+
+    ``project.get_resource()`` insists on an existing file, so a buffer
+    that has not been saved yet would be rejected although the overlay
+    can serve its text.
+    """
+    if path.startswith(project.address + os.path.sep):
+        return project.get_file(os.path.relpath(path, project.address))
+
+    from rope.base.project import get_no_project
+
+    return get_no_project().get_file(path)
 
 
 @hookimpl
@@ -20,62 +51,43 @@ def rols_rename(config, workspace, document, position, new_name):
 
     project = _rope_utils.get_project(config, workspace, document)
     if project is None:
-        return {"documentChanges": []}
+        raise _failed("cannot build a project for this document.")
 
-    resource = _rope_utils.path_to_resource(project, document.path)
-    if resource is None:
-        return {"documentChanges": []}
+    resource = _resource(project, document.path)
+    source = _rope_utils.normalize_newlines(document.source)
+    try:
+        text = resource.read()
+    except Exception as exc:
+        log.debug("Rope cannot read %s", document.path, exc_info=True)
+        raise _failed(f"cannot read {document.path}.") from exc
+    if text != source:
+        # Only documents inside the project go through the overlay; Rope
+        # would rename the file on disk and the edit would throw away the
+        # unsaved changes.
+        raise _failed("save the document before renaming in it.")
 
-    rename = Rename(project, resource, document.offset_at_position(position))
-    changeset = rename.get_changes(new_name, in_hierarchy=True, docs=True)
-    log.debug("Finished rename: %s", changeset.changes)
+    # Rope looks for occurrences only in the project's files on disk, so
+    # a document that has not been saved yet has to be named explicitly.
+    resources = None
+    if not resource.exists():
+        resources = [*project.get_python_files(), resource]
 
-    changes = []
-    for change in changeset.changes:
-        try:
-            old = change.old_contents
-            new = change.new_contents
-            if old is None:
-                old = change.resource.read()
-        except Exception as exc:
-            log.exception("Failed to get contents for rename change: %s", exc)
-            continue
-
-        uri = uris.from_fs_path(change.resource.real_path)
-        doc = workspace.get_maybe_document(uri)
-        changes.append(
-            {
-                "textDocument": {"uri": uri, "version": doc.version if doc else None},
-                "edits": [
-                    {
-                        "range": {
-                            "start": {"line": 0, "character": 0},
-                            "end": {
-                                "line": _num_lines(old),
-                                "character": 0,
-                            },
-                        },
-                        "newText": new,
-                    }
-                ],
-            }
+    try:
+        rename = Rename(
+            project, resource, _rope_utils.position_to_offset(document.source, position)
         )
-
-    # Rope does not guarantee a stable ordering of the changes, so make the
-    # output deterministic: the document the rename was invoked on comes first,
-    # followed by the remaining documents sorted by their URI.
-    document_uri = uris.from_fs_path(document.path)
-    changes.sort(
-        key=lambda change: (
-            change["textDocument"]["uri"] != document_uri,
-            change["textDocument"]["uri"],
+        changeset = rename.get_changes(
+            new_name, in_hierarchy=True, docs=True, resources=resources
         )
-    )
-    return {"documentChanges": changes}
+        log.debug("Finished rename: %s", changeset.changes)
+        edit = _rope_edits.changeset_to_workspace_edit(
+            workspace,
+            changeset,
+            document_changes=_rope_edits.supports_document_changes(config),
+            first_uri=document.uri,
+        )
+    except RopeError as exc:
+        raise _failed(exc) from exc
 
-
-def _num_lines(file_contents):
-    "Count the number of lines in the given string."
-    if _utils.get_eol_chars(file_contents):
-        return len(file_contents.splitlines())
-    return 0
+    # ``None`` (sent as ``null``) when the new name changes nothing.
+    return edit

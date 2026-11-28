@@ -17,6 +17,12 @@
   runs in the workspace of the document named in its arguments.
 
 ### Fixes
+* Rename works in documents that have never been saved, and its edits change
+  only the lines that differ instead of replacing the whole file (which also
+  fixes renaming on a last line without an end-of-line). Rope errors, such as
+  renaming something that isn't a name, reach the client as a failed request
+  with Rope's message, and clients that don't support `documentChanges` get
+  plain `changes`.
 * A plugin hook that fails no longer answers a single-result request
   (rename, hover, formatting, signature help, ...) with an empty list, which
   is not a valid LSP result and made clients such as vis-lspc fail; it
