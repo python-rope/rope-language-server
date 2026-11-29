@@ -7,6 +7,8 @@ import tempfile
 from textwrap import dedent
 from unittest.mock import patch
 
+import pytest
+
 from rols import lsp, uris
 from rols.plugins import flake8_lint
 from rols.workspace import Document
@@ -258,3 +260,27 @@ per-file-ignores = **/__init__.py:F401,E402
     assert not res
 
     os.unlink(os.path.join(workspace.root_path, "setup.cfg"))
+
+
+@pytest.mark.parametrize(
+    "line, column, expected_character",
+    [
+        ("    # comment", 0, 0),
+        ("", 0, 0),
+        ("    # comment", 1, 0),
+        ("    # comment", 5, 4),
+    ],
+)
+def test_flake8_diagnostic_columns(line, column, expected_character) -> None:
+    source = f"def myfun():\n{line}\n    pass\n"
+    output = (
+        f"stdin:2:{column}: ANN201 Missing return type annotation for public function\n"
+    )
+
+    (diagnostic,) = flake8_lint.parse_stdout(source, output)
+
+    assert diagnostic["range"] == {
+        "start": {"line": 1, "character": expected_character},
+        "end": {"line": 1, "character": len(line) + 1},
+    }
+    assert diagnostic["code"] == "ANN201"

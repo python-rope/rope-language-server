@@ -34,6 +34,9 @@
 * Require an actual module-level `__all__` assignment before offering organise
   imports in package initialisers. Comments and strings mentioning `__all__`
   no longer let Rope remove package re-exports.
+* Flake8 diagnostics reported at column zero start at character 0 instead
+  of the invalid character -1. Adapted from
+  [python-lsp-server PR 726](https://github.com/python-lsp/python-lsp-server/pull/726).
 
 ## Version 1.15.0 (2026/07/27)
 
