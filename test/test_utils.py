@@ -4,6 +4,7 @@
 
 import multiprocessing
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -420,3 +421,34 @@ def test_format_docstring_invalid_rst_signature(_) -> None:
     assert markdown.startswith(
         _utils.wrap_signature("something(a: str) -> str"),
     )
+
+
+def test_path_to_dot_name_in_package_cwd(tmp_path) -> None:
+    (tmp_path / "__init__.py").touch()
+    script = """
+from types import SimpleNamespace
+
+from rols.workspace import Document
+
+workspace = SimpleNamespace(_config=None)
+assert Document('', workspace).dot_path == ''
+assert Document('untitled:Untitled-1', workspace).dot_path == 'Untitled-1'
+"""
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join(
+        [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
+        + [p for p in [env.get("PYTHONPATH")] if p]
+    )
+    subprocess.run(
+        [sys.executable, "-c", script], cwd=tmp_path, env=env, timeout=10, check=True
+    )
+
+
+def test_path_to_dot_name_nested_package(tmp_path) -> None:
+    parent = tmp_path / "pkg"
+    nested = parent / "nested"
+    nested.mkdir(parents=True)
+    (parent / "__init__.py").touch()
+    (nested / "__init__.py").touch()
+    assert _utils.path_to_dot_name(str(nested / "module.py")) == "pkg.nested.module"
+    assert _utils.path_to_dot_name(str(tmp_path / "module.py")) == "module"

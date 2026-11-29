@@ -50,6 +50,9 @@
 * Flake8 diagnostics reported at column zero start at character 0 instead
   of the invalid character -1. Adapted from
   [python-lsp-server PR 726](https://github.com/python-lsp/python-lsp-server/pull/726).
+* Opening an untitled document, or one with an empty path, no longer hangs
+  the server when its working directory is a Python package. Adapted from
+  [python-lsp-server PR 737](https://github.com/python-lsp/python-lsp-server/pull/737).
 
 ## Version 1.15.0 (2026/07/27)
 
