@@ -284,7 +284,7 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Ignore errors and warnings in addition to the specified convention."
+      "description": "Ignore errors and warnings in addition to the basic list of checked errors."
     },
     "rols.plugins.pydocstyle.addSelect": {
       "type": "array",
@@ -293,7 +293,7 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Select errors and warnings in addition to the specified convention."
+      "description": "Select errors and warnings in addition to the basic list of checked errors."
     },
     "rols.plugins.pydocstyle.ignore": {
       "type": "array",

@@ -39,8 +39,8 @@ This server can be configured using the `workspace/didChangeConfiguration` metho
 | `rols.plugins.pycodestyle.indentSize` | `integer` | Set indentation spaces. | `null` |
 | `rols.plugins.pydocstyle.enabled` | `boolean` | Enable or disable the plugin. | `false` |
 | `rols.plugins.pydocstyle.convention` | `string` (one of: `'pep257'`, `'numpy'`, `'google'`, `None`) | Choose the basic list of checked errors by specifying an existing convention. | `null` |
-| `rols.plugins.pydocstyle.addIgnore` | `array` of unique `string` items | Ignore errors and warnings in addition to the specified convention. | `[]` |
-| `rols.plugins.pydocstyle.addSelect` | `array` of unique `string` items | Select errors and warnings in addition to the specified convention. | `[]` |
+| `rols.plugins.pydocstyle.addIgnore` | `array` of unique `string` items | Ignore errors and warnings in addition to the basic list of checked errors. | `[]` |
+| `rols.plugins.pydocstyle.addSelect` | `array` of unique `string` items | Select errors and warnings in addition to the basic list of checked errors. | `[]` |
 | `rols.plugins.pydocstyle.ignore` | `array` of unique `string` items | Ignore errors and warnings | `[]` |
 | `rols.plugins.pydocstyle.select` | `array` of unique `string` items | Select errors and warnings | `null` |
 | `rols.plugins.pydocstyle.match` | `string` | Check only files that exactly match the given regular expression; default is to match files that don't start with 'test_' but end with '.py'. | `"(?!test_).*\\.py"` |

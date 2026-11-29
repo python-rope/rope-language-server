@@ -40,6 +40,9 @@
 * Require an actual module-level `__all__` assignment before offering organise
   imports in package initialisers. Comments and strings mentioning `__all__`
   no longer let Rope remove package re-exports.
+* The pydocstyle `addSelect` and `addIgnore` settings also apply together
+  with `select` or `ignore`, not only with `convention`. Adapted from
+  [python-lsp-server PR 722](https://github.com/python-lsp/python-lsp-server/pull/722).
 
 ## Version 1.15.0 (2026/07/27)
 
