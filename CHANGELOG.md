@@ -34,6 +34,10 @@
 * Require an actual module-level `__all__` assignment before offering organise
   imports in package initialisers. Comments and strings mentioning `__all__`
   no longer let Rope remove package re-exports.
+* Merging configuration from several sources keeps the order of list
+  settings, such as ordered command-line arguments for plugins, instead of
+  shuffling them by hash. Adapted from
+  [python-lsp-server PR 723](https://github.com/python-lsp/python-lsp-server/pull/723).
 
 ## Version 1.15.0 (2026/07/27)
 
