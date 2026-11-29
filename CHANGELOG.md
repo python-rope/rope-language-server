@@ -15,6 +15,12 @@
   other Rope features see unsaved changes.
 * Code action requests honour `context.only`, and `workspace/executeCommand`
   runs in the workspace of the document named in its arguments.
+* Go to implementation (`textDocument/implementation`) lists the methods
+  overriding the method under the cursor, in subclasses anywhere in the
+  project, including open documents that have not been saved. It uses Rope's
+  `find_implementations` and can be disabled with the
+  `rols.plugins.rope_implementation.enabled` setting. Adapted from
+  [python-lsp-server PR 644](https://github.com/python-lsp/python-lsp-server/pull/644).
 
 ### Fixes
 * Rename works in documents that have never been saved, and its edits change
