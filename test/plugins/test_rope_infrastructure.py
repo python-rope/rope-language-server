@@ -91,6 +91,18 @@ def test_line_diff_reproduces_new_text(old, new):
     assert apply_text_edits(old, _rope_edits.line_diff(old, new)) == new
 
 
+@pytest.mark.parametrize("separator", ["\f", "\v", "\x85", "\u2028"])
+def test_line_diff_counts_only_physical_lines(separator):
+    old = f"def foo():\n{separator}    return 1\n"
+    new = f"def foo():\n{separator}    return 2\n"
+    (edit,) = _rope_edits.line_diff(old, new)
+    assert edit["range"] == {
+        "start": {"line": 1, "character": 0},
+        "end": {"line": 2, "character": 0},
+    }
+    assert apply_text_edits(old, [edit]) == new
+
+
 def test_line_diff_ends_at_utf16_column():
     (edit,) = _rope_edits.line_diff('x = "🦊"', 'x = "fox"')
     assert edit["range"]["end"] == {"line": 0, "character": 8}

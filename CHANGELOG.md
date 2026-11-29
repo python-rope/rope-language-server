@@ -53,6 +53,11 @@
 * Opening an untitled document, or one with an empty path, no longer hangs
   the server when its working directory is a Python package. Adapted from
   [python-lsp-server PR 737](https://github.com/python-lsp/python-lsp-server/pull/737).
+* Split documents only at CR, LF and CRLF, as LSP does, instead of at every
+  character `str.splitlines()` treats as a line break. Edits, Rope workspace
+  edits and Flake8 and pycodestyle diagnostics no longer land on the wrong line
+  after a form feed or a Unicode line separator. Adapted from
+  [python-lsp-server PR 735](https://github.com/python-lsp/python-lsp-server/pull/735).
 
 ## Version 1.15.0 (2026/07/27)
 

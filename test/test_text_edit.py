@@ -2,6 +2,8 @@
 # Copyright 2021-2025 Python Language Server Contributors.
 # Copyright 2026- Rope Language Server Contributors.
 
+import pytest
+
 from rols import uris
 from rols.text_edit import OverLappingTextEditException, apply_text_edits
 
@@ -302,3 +304,27 @@ def test_apply_text_edits_multiline(rols) -> None:
         )
         == "0\n1World\nHello3\n4"
     )
+
+
+@pytest.mark.parametrize(
+    "separator", ["\f", "\v", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+)
+def test_apply_text_edits_after_non_line_break(rols, separator) -> None:
+    first_line = f'label = "a{separator}b"\n'
+    rols.workspace.put_document(DOC_URI, first_line + "value = 1\n")
+    document = rols.workspace.get_document(DOC_URI)
+
+    result = apply_text_edits(
+        document,
+        [
+            {
+                "range": {
+                    "start": {"line": 1, "character": 8},
+                    "end": {"line": 1, "character": 9},
+                },
+                "newText": "2",
+            }
+        ],
+    )
+
+    assert result == first_line + "value = 2\n"

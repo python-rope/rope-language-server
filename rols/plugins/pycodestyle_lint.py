@@ -6,7 +6,7 @@ import logging
 
 import pycodestyle
 
-from rols import hookimpl, lsp
+from rols import _utils, hookimpl, lsp
 from rols._utils import get_eol_chars
 
 try:
@@ -49,7 +49,7 @@ def rols_lint(workspace, document):
         eol_chars = get_eol_chars(source)
         if eol_chars in ["\r", "\r\n"]:
             source = source.replace(eol_chars, "\n")
-            lines = source.splitlines(keepends=True)
+            lines = _utils.split_lines(source)
         else:
             lines = document.lines
 

@@ -5,6 +5,7 @@
 import ast
 import functools
 import inspect
+import io
 import logging
 import os
 import pathlib
@@ -25,6 +26,16 @@ EOL_CHARS = ["\r\n", "\r", "\n"]
 EOL_REGEX = re.compile(f"({'|'.join(EOL_CHARS)})")
 
 log = logging.getLogger(__name__)
+
+
+def split_lines(text):
+    """Split ``text`` into lines at the line endings LSP recognises.
+
+    Unlike ``str.splitlines()``, only CR, LF and CRLF end a line, so form
+    feeds and other Unicode line separators stay inside their line, as the
+    client and Python's tokenizer see them. Line endings are kept.
+    """
+    return io.StringIO(text, newline="").readlines()
 
 
 def debounce(interval_s, keyed_by=None):

@@ -13,7 +13,7 @@ from subprocess import PIPE, Popen
 
 from flake8.plugins.pyflakes import FLAKE8_PYFLAKES_CODES
 
-from rols import hookimpl, lsp
+from rols import _utils, hookimpl, lsp
 from rols.plugins.pyflakes_lint import PYFLAKES_ERROR_MESSAGES
 
 log = logging.getLogger(__name__)
@@ -208,7 +208,7 @@ def parse_stdout(source, stdout):
         A list of dictionaries.
     """
 
-    document_lines = source.splitlines(True)
+    document_lines = _utils.split_lines(source)
     diagnostics = []
     lines = stdout.splitlines()
     for raw_line in lines:

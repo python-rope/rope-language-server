@@ -14,7 +14,7 @@ from rope.base import fscommands
 from rope.base.change import ChangeContents, ChangeSet
 from rope.base.exceptions import RefactoringError
 
-from rols import uris
+from rols import _utils, uris
 from rols.plugins import _rope_utils
 
 log = logging.getLogger(__name__)
@@ -50,8 +50,8 @@ def line_diff(old, new, newline="\n"):
     replace whole lines, which keeps the client's view of unchanged lines,
     and ``newline`` is used for the line endings of the inserted text.
     """
-    old_lines = old.splitlines(True)
-    new_lines = new.splitlines(True)
+    old_lines = _utils.split_lines(old)
+    new_lines = _utils.split_lines(new)
     matcher = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
     edits = []
     for op, i1, i2, j1, j2 in matcher.get_opcodes():

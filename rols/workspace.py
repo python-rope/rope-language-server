@@ -531,7 +531,7 @@ class Document:
     @property
     @lock
     def lines(self):
-        return self.source.splitlines(True)
+        return _utils.split_lines(self.source)
 
     @property
     @lock

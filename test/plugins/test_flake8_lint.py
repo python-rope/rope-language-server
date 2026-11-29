@@ -284,3 +284,15 @@ def test_flake8_diagnostic_columns(line, column, expected_character) -> None:
         "end": {"line": 1, "character": len(line) + 1},
     }
     assert diagnostic["code"] == "ANN201"
+
+
+def test_flake8_line_end_after_form_feed() -> None:
+    source = "import os\n\f\nx = 1  \n"
+    output = "stdin:3:6: W291 trailing whitespace\n"
+
+    (diagnostic,) = flake8_lint.parse_stdout(source, output)
+
+    assert diagnostic["range"] == {
+        "start": {"line": 2, "character": 5},
+        "end": {"line": 2, "character": len("x = 1  \n")},
+    }

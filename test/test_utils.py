@@ -81,7 +81,7 @@ def start(obj) -> None:
 
 def apply_text_edits(text, edits):
     """Apply LSP text edits the way an editor does."""
-    lines = text.splitlines(True)
+    lines = _utils.split_lines(text)
 
     def offset(position):
         if position["line"] >= len(lines):
