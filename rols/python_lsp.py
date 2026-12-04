@@ -328,6 +328,7 @@ class RopeLanguageServer(MethodDispatcher):
                 "commands": flatten(self._hook("rols_commands"))
             },
             "hoverProvider": True,
+            "implementationProvider": True,
             "referencesProvider": True,
             "renameProvider": True,
             "foldingRangeProvider": True,
@@ -511,6 +512,9 @@ class RopeLanguageServer(MethodDispatcher):
             flatten(self._hook("rols_document_highlight", doc_uri, position=position))
             or None
         )
+
+    def implementations(self, doc_uri, position):
+        return flatten(self._hook("rols_implementations", doc_uri, position=position))
 
     def hover(self, doc_uri, position):
         return self._hook("rols_hover", doc_uri, position=position) or {"contents": ""}
@@ -857,6 +861,11 @@ class RopeLanguageServer(MethodDispatcher):
         self, textDocument=None, position=None, **_kwargs
     ):
         return self.highlight(textDocument["uri"], position)
+
+    def m_text_document__implementation(
+        self, textDocument=None, position=None, **_kwargs
+    ):
+        return self.implementations(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
         return self.hover(textDocument["uri"], position)

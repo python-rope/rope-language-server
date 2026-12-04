@@ -89,6 +89,21 @@ def path_to_resource(project, path):
     return get_no_project().get_resource(path)
 
 
+def get_file(project, path):
+    """Return the Rope file for ``path``, which need not exist on disk.
+
+    ``project.get_resource()`` insists on an existing file, so a buffer
+    that has not been saved yet would be rejected although the overlay
+    can serve its text.
+    """
+    if path.startswith(project.address + os.path.sep):
+        return project.get_file(os.path.relpath(path, project.address))
+
+    from rope.base.project import get_no_project
+
+    return get_no_project().get_file(path)
+
+
 def offset_to_position(source, offset):
     """Convert a 0-based character offset in ``source`` to an LSP position."""
     line = source.count("\n", 0, offset)
@@ -149,6 +164,29 @@ def newline_of(text):
 def utf16_length(text):
     """Return the number of UTF-16 code units used by an LSP string."""
     return len(text.encode("utf-16-le", errors="surrogatepass")) // 2
+
+
+def offset_to_utf16_position(source, offset):
+    """Convert an offset into Rope's text to an LSP UTF-16 position.
+
+    The inverse of :func:`position_to_offset`: ``offset`` counts Unicode
+    code points in ``source`` with its line endings normalised to ``\\n``.
+    """
+    source = normalize_newlines(source)
+    offset = min(max(offset, 0), len(source))
+    line_start = source.rfind("\n", 0, offset) + 1
+    return {
+        "line": source.count("\n", 0, offset),
+        "character": utf16_length(source[line_start:offset]),
+    }
+
+
+def utf16_range(source, start, end):
+    """Convert a ``(start, end)`` region of Rope's text to an LSP range."""
+    return {
+        "start": offset_to_utf16_position(source, start),
+        "end": offset_to_utf16_position(source, end),
+    }
 
 
 def position_to_offset(source, position):

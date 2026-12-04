@@ -15,6 +15,12 @@
   other Rope features see unsaved changes.
 * Code action requests honour `context.only`, and `workspace/executeCommand`
   runs in the workspace of the document named in its arguments.
+* Go to implementation (`textDocument/implementation`) lists the methods
+  overriding the method under the cursor, in subclasses anywhere in the
+  project, including open documents that have not been saved. It uses Rope's
+  `find_implementations` and can be disabled with the
+  `rols.plugins.rope_implementation.enabled` setting. Adapted from
+  [python-lsp-server PR 644](https://github.com/python-lsp/python-lsp-server/pull/644).
 
 ### Fixes
 * Rename works in documents that have never been saved, and its edits change
@@ -34,6 +40,9 @@
 * Require an actual module-level `__all__` assignment before offering organise
   imports in package initialisers. Comments and strings mentioning `__all__`
   no longer let Rope remove package re-exports.
+* The pydocstyle `addSelect` and `addIgnore` settings also apply together
+  with `select` or `ignore`, not only with `convention`. Adapted from
+  [python-lsp-server PR 722](https://github.com/python-lsp/python-lsp-server/pull/722).
 * Merging configuration from several sources keeps the order of list
   settings, such as ordered command-line arguments for plugins, instead of
   shuffling them by hash. Adapted from

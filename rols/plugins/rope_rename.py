@@ -12,7 +12,6 @@ computed against the same text.
 """
 
 import logging
-import os.path
 
 from pylsp_jsonrpc.exceptions import JsonRpcException
 from rope.base.exceptions import RopeError
@@ -28,21 +27,6 @@ def _failed(message):
     return JsonRpcException(f"Rope: {message}", code=lsp.ErrorCodes.RequestFailed)
 
 
-def _resource(project, path):
-    """Return the Rope file for ``path``, which need not exist on disk.
-
-    ``project.get_resource()`` insists on an existing file, so a buffer
-    that has not been saved yet would be rejected although the overlay
-    can serve its text.
-    """
-    if path.startswith(project.address + os.path.sep):
-        return project.get_file(os.path.relpath(path, project.address))
-
-    from rope.base.project import get_no_project
-
-    return get_no_project().get_file(path)
-
-
 @hookimpl
 def rols_rename(config, workspace, document, position, new_name):
     log.debug(
@@ -53,7 +37,7 @@ def rols_rename(config, workspace, document, position, new_name):
     if project is None:
         raise _failed("cannot build a project for this document.")
 
-    resource = _resource(project, document.path)
+    resource = _rope_utils.get_file(project, document.path)
     source = _rope_utils.normalize_newlines(document.source)
     try:
         text = resource.read()

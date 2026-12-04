@@ -109,6 +109,11 @@ def rols_hover(config, workspace, document, position) -> None:
 
 
 @hookspec
+def rols_implementations(config, workspace, document, position) -> None:
+    pass
+
+
+@hookspec
 def rols_initialize(config, workspace) -> None:
     pass
 

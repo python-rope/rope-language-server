@@ -3,7 +3,7 @@
 A Python 3.9+ implementation of the
 [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
 using [Rope](https://github.com/python-rope/rope) for completion, renaming,
-definitions, hover, references, signature help, symbols and
+definitions, implementations, hover, references, signature help, symbols and
 [refactoring code actions](docs/refactoring.md).
 
 Development and issue tracking are on
@@ -135,6 +135,7 @@ rols --ws --port 2087
 - Renaming
 - Signature help
 - Go to definition
+- Go to implementation of overridden methods
 - Hover
 - Find references
 - Document symbols

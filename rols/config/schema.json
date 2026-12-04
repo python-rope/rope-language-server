@@ -284,7 +284,7 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Ignore errors and warnings in addition to the specified convention."
+      "description": "Ignore errors and warnings in addition to the basic list of checked errors."
     },
     "rols.plugins.pydocstyle.addSelect": {
       "type": "array",
@@ -293,7 +293,7 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Select errors and warnings in addition to the specified convention."
+      "description": "Select errors and warnings in addition to the basic list of checked errors."
     },
     "rols.plugins.pydocstyle.ignore": {
       "type": "array",
@@ -372,6 +372,11 @@
       "type": "boolean",
       "default": false,
       "description": "Make the autoimport database memory only. Drastically increases startup time."
+    },
+    "rols.plugins.rope_implementation.enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable or disable the plugin. It answers go to implementation requests with the methods overriding the method under the cursor."
     },
     "rols.plugins.rope_refactor.enabled": {
       "type": "boolean",
