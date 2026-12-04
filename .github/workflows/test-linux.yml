@@ -45,4 +45,5 @@ jobs:
       - run: pip install -e .[all,test]
       - name: Show test environment
         run: pip list
-      - run: pytest --color=yes -v test/
+      # -m '' overrides the default "not slow" filter from pyproject.toml
+      - run: pytest --color=yes -v -m '' test/

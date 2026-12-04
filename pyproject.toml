@@ -110,7 +110,10 @@ write_to_template = "__version__ = \"{version}\"\n"  # VERSION_INFO is populated
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
-addopts = "--cov-report html --cov-report term --junitxml=pytest.xml --cov rols --cov test"
+addopts = "--cov-report html --cov-report term --junitxml=pytest.xml --cov rols --cov test -m 'not slow'"
+markers = [
+    "slow: long-running tests, skipped by default; run with -m slow (or -m '' for everything)",
+]
 filterwarnings = [
     "ignore::DeprecationWarning:rope.base.project",
     "ignore::DeprecationWarning:rope.base.libutils",

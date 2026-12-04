@@ -12,6 +12,7 @@ import pytest
 from rope.base.exceptions import InterruptedTaskError
 from rope.base.resources import Resource
 from rope.contrib.autoimport.defs import SearchResult, Source
+from rope.contrib.autoimport.sqlite import AutoImport
 
 from rols import IS_WIN, lsp, uris
 from rols.config.config import Config
@@ -37,6 +38,33 @@ from test.test_utils import (
 )
 
 DOC_URI = uris.from_fs_path(__file__)
+
+# Modules the autoimport tests actually assert on.  Indexing every
+# module on sys.path (stdlib plus numpy, pandas, PyQt6, ... from the
+# test extras) takes over a minute per index build, so the tests use
+# this short list instead.  The full index is still exercised by
+# test_autoimport_full_module_index, which is marked as slow.
+TEST_INDEX_MODULES = ["os", "sys", "pathlib", "typing"]
+
+
+def index_test_modules_only():
+    """Patch AutoImport to index only TEST_INDEX_MODULES by default."""
+    original = AutoImport.generate_modules_cache
+
+    def generate_limited_modules_cache(self, modules=None, **kwargs):
+        if modules is None:
+            modules = TEST_INDEX_MODULES
+        return original(self, modules, **kwargs)
+
+    return patch.object(
+        AutoImport, "generate_modules_cache", generate_limited_modules_cache
+    )
+
+
+@pytest.fixture
+def limited_module_index():
+    with index_test_modules_only():
+        yield
 
 
 @pytest.mark.parametrize("feature", ["completions", "code_actions"])
@@ -120,7 +148,8 @@ def autoimport_workspace(tmp_path_factory) -> Workspace:
             }
         }
     )
-    cache.reload_cache(workspace._config, workspace, single_thread=True)
+    with index_test_modules_only():
+        cache.reload_cache(workspace._config, workspace, single_thread=True)
     yield workspace
     workspace.close()
 
@@ -135,6 +164,30 @@ def completions(config: Config, autoimport_workspace: Workspace, request) -> Non
         config, autoimport_workspace, doc, com_position, None
     )
     autoimport_workspace.rm_document(DOC_URI)
+
+
+@pytest.mark.slow
+def test_autoimport_full_module_index(tmp_path) -> None:
+    """Build the real, unrestricted module index once.
+
+    The other tests index only TEST_INDEX_MODULES; this one makes sure
+    that indexing everything on sys.path still works.
+    """
+    workspace = Workspace(uris.from_fs_path(str(tmp_path)), Mock())
+    workspace._config = Config(workspace.root_uri, {}, 0, {})
+    workspace._config.update({"rope_autoimport": {"memory": True, "enabled": True}})
+    try:
+        AutoimportCache().reload_cache(workspace._config, workspace, single_thread=True)
+        autoimport = workspace._rope_autoimport({}, memory=True)
+        # Neither textwrap (stdlib) nor rope (a dependency living in
+        # site-packages) is in TEST_INDEX_MODULES, so finding them proves
+        # the index was not restricted.
+        assert {"textwrap", "rope"}.isdisjoint(TEST_INDEX_MODULES)
+        assert ("import textwrap", "textwrap") in autoimport.search("textwrap")
+        assert "textwrap" in autoimport.get_modules("dedent")
+        assert ("import rope", "rope") in autoimport.search("rope")
+    finally:
+        workspace.close()
 
 
 def should_insert(phrase: str, position: int):
@@ -555,6 +608,7 @@ def test_autoimport_completions_preserve_rope_completions(
 
 @pytest.mark.skipif(IS_WIN, reason="Flaky on Windows")
 def test_autoimport_code_actions_and_completions_for_notebook_document(
+    limited_module_index,
     client_server_pair,
 ) -> None:
     client, server = client_server_pair
@@ -647,6 +701,7 @@ def make_mypy_context(module_name, line, character_start, character_end):
 
 @pytest.mark.skipif(IS_WIN, reason="Flaky on Windows")
 def test_autoimport_code_actions_and_completions_based_on_mypy_error(
+    limited_module_index,
     client_server_pair,
 ) -> None:
     client, server = client_server_pair

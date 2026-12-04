@@ -46,6 +46,12 @@ Useful pytest options:
 - Match test names with `python3 -m pytest -k format`.
 - Increase verbosity with `python3 -m pytest -v` or `python3 -m pytest -vv`.
 - Enter a debugger on failure with `python3 -m pytest --pdb`.
+- Show the slowest tests with `python3 -m pytest --durations=15`.
+
+Tests marked `slow` (such as building the full autoimport index of
+every installed module) are skipped by default. Run them with
+`python3 -m pytest -m slow`, or run the whole suite with
+`python3 -m pytest -m ''`. Linux CI runs everything.
 
 For streamed cancellation tests and a headless Neovim check, see
 [docs/cancellation-testing.md](docs/cancellation-testing.md).
